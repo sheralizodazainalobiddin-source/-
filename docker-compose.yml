@@ -1,0 +1,42 @@
+version: '3.8'
+
+services:
+  # MongoDB Database
+  mongodb:
+    image: mongo:7.0
+    container_name: health-tracker-db
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password123
+      MONGO_INITDB_DATABASE: health-tracker
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - health-network
+
+  # Backend Application
+  app:
+    build: .
+    container_name: health-tracker-app
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      MONGODB_URI: mongodb://admin:password123@mongodb:27017/health-tracker?authSource=admin
+      BOT_TOKEN: ${BOT_TOKEN}
+    depends_on:
+      - mongodb
+    networks:
+      - health-network
+
+volumes:
+  mongodb_data:
+
+networks:
+  health-network:
+    driver: bridge

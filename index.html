@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Здоровье+ Pro</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #667eea;
+            --primary-dark: #5568d3;
+            --secondary: #764ba2;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --bg: #f8f9fa;
+            --card: #ffffff;
+            --text: #1f2937;
+            --text-light: #6b7280;
+            --border: #e5e7eb;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            padding-bottom: 20px;
+        }
+
+        .loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            color: white;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            margin-top: 20px;
+            font-size: 16px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .user-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .user-info h2 {
+            font-size: 18px;
+            margin-bottom: 2px;
+        }
+
+        .user-info p {
+            font-size: 13px;
+            opacity: 0.9;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .stat-mini {
+            background: rgba(255,255,255,0.15);
+            padding: 12px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-mini-value {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 3px;
+        }
+
+        .stat-mini-label {
+            font-size: 11px;
+            opacity: 0.9;
+        }
+
+        .tabs {
+            display: flex;
+            background: var(--card);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 15px 5px;
+            text-align: center;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 12px;
+            color: var(--text-light);
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+            font-weight: 600;
+        }
+
+        .content {
+            padding: 15px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+
+        .card h3 {
+            font-size: 17px;
+            margin-bottom: 15px;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text);
+            margin-bottom: 6px;
+        }
+
+        .input-group input, 
+        .input-group select, 
+        .input-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            font-size: 15px;
+            transition: border-color 0.3s;
+            font-family: inherit;
+        }
+
+        .input-group input:focus,
+        .input-group select:focus,
+        .input-group textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .input-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: var(--text-light);
+        }
+
+        .record {
+            background: var(--bg);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            border-left: 4px solid var(--primary);
+            position: relative;
+        }
+
+        .record-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .record-title {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .record-date {
+            color: var(--text-light);
+            font-size: 12px;
+        }
+
+        .record-values {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            font-size: 13px;
+        }
+
+        .record-value {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .delete-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: var(--danger);
+            color: white;
+            border: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .pathology-card {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .pathology-card:active {
+            transform: scale(0.98);
+        }
+
+        .pathology-card h4 {
+            font-size: 16px;
+            margin-bottom: 6px;
+        }
+
+        .pathology-card p {
+            font-size: 13px;
+            opacity: 0.95;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            z-index: 1000;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: var(--card);
+            border-radius: 16px;
+            padding: 24px;
+            max-width: 500px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h3 {
+            font-size: 20px;
+            color: var(--text);
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            color: var(--text-light);
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-body p {
+            margin-bottom: 15px;
+            line-height: 1.6;
+        }
+
+        .modal-body strong {
+            color: var(--primary);
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-size: 15px;
+        }
+
+        .search-box:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-light);
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+
+        .empty-state-text {
+            font-size: 15px;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--text);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 14px;
+            z-index: 10000;
+            animation: slideUp 0.3s;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translate(-50%, 20px);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, 0);
+            }
+        }
+
+        .toast.success {
+            background: var(--success);
+        }
+
+        .toast.error {
+            background: var(--danger);
+        }
+    </style>
+</head>
+<body>
+    <div id="loadingScreen" class="loading-screen">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">Загрузка...</div>
+    </div>
+
+    <div id="app" style="display: none;">
+        <div class="header">
+            <div class="user-profile">
+                <div class="user-avatar" id="userAvatar">👤</div>
+                <div class="user-info">
+                    <h2 id="userName">Загрузка...</h2>
+                    <p id="userStatus">Синхронизация данных...</p>
+                </div>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-mini">
+                    <div class="stat-mini-value" id="statsVitals">0</div>
+                    <div class="stat-mini-label">Измерений</div>
+                </div>
+                <div class="stat-mini">
+                    <div class="stat-mini-value" id="statsMeals">0</div>
+                    <div class="stat-mini-label">Приемов пищи</div>
+                </div>
+                <div class="stat-mini">
+                    <div class="stat-mini-value" id="statsMeds">0</div>
+                    <div class="stat-mini-label">Лекарств</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('monitoring')">📊<br>Показатели</button>
+            <button class="tab" onclick="switchTab('pathology')">🏥<br>Патологии</button>
+            <button class="tab" onclick="switchTab('nutrition')">🍎<br>Питание</button>
+            <button class="tab" onclick="switchTab('medicine')">💊<br>Лекарства</button>
+        </div>
+
+        <div class="content">
+            <!-- Мониторинг -->
+            <div id="monitoring" class="section active">
+                <div class="card">
+                    <h3>📈 Новое измерение</h3>
+                    <div class="input-group">
+                        <label>Давление (мм рт. ст.)</label>
+                        <div class="input-row">
+                            <input type="number" id="pressureSys" placeholder="120" min="50" max="250">
+                            <input type="number" id="pressureDia" placeholder="80" min="30" max="150">
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label>Пульс (уд/мин)</label>
+                        <input type="number" id="pulse" placeholder="70" min="30" max="220">
+                    </div>
+                    <div class="input-row">
+                        <div class="input-group">
+                            <label>Кислород (%)</label>
+                            <input type="number" id="oxygen" placeholder="98" min="70" max="100">
+                        </div>
+                        <div class="input-group">
+                            <label>Дыхание (вдохов/мин)</label>
+                            <input type="number" id="breathing" placeholder="16" min="8" max="40">
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label>Примечания (необязательно)</label>
+                        <textarea id="vitalsNotes" rows="2" placeholder="Самочувствие, симптомы..."></textarea>
+                    </div>
+                    <button class="btn" onclick="addVitals()">💾 Сохранить</button>
+                </div>
+
+                <div class="card">
+                    <h3>📋 История измерений</h3>
+                    <div id="vitalsHistory"></div>
+                </div>
+            </div>
+
+            <!-- Патологии -->
+            <div id="pathology" class="section">
+                <input type="text" class="search-box" id="searchPath" placeholder="🔍 Поиск патологии..." onkeyup="filterPathologies()">
+                <div id="pathologyList"></div>
+            </div>
+
+            <!-- Питание -->
+            <div id="nutrition" class="section">
+                <div class="card">
+                    <h3>🍽 Новый прием пищи</h3>
+                    <div class="input-group">
+                        <label>Время</label>
+                        <input type="time" id="mealTime">
+                    </div>
+                    <div class="input-group">
+                        <label>Описание</label>
+                        <textarea id="mealDesc" rows="3" placeholder="Что вы съели?"></textarea>
+                    </div>
+                    <div class="input-group">
+                        <label>Калории (приблизительно)</label>
+                        <input type="number" id="mealCal" placeholder="500" min="0">
+                    </div>
+                    <button class="btn" onclick="addMeal()">➕ Добавить</button>
+                </div>
+
+                <div class="card">
+                    <h3>📊 Сегодня: <span style="color: var(--primary);" id="totalCal">0</span> ккал</h3>
+                    <div id="mealHistory"></div>
+                </div>
+            </div>
+
+            <!-- Лекарства -->
+            <div id="medicine" class="section">
+                <div class="card">
+                    <h3>💊 Новое лекарство</h3>
+                    <div class="input-group">
+                        <label>Название</label>
+                        <input type="text" id="medName" placeholder="Например: Аспирин">
+                    </div>
+                    <div class="input-row">
+                        <div class="input-group">
+                            <label>Дозировка</label>
+                            <input type="text" id="medDose" placeholder="100 мг">
+                        </div>
+                        <div class="input-group">
+                            <label>Время</label>
+                            <input type="time" id="medTime">
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label>Примечания</label>
+                        <textarea id="medNotes" rows="2" placeholder="После еды, и т.д."></textarea>
+                    </div>
+                    <button class="btn" onclick="addMedicine()">➕ Добавить</button>
+                </div>
+
+                <div class="card">
+                    <h3>📋 История приема</h3>
+                    <div id="medHistory"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="pathModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle"></h3>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <div id="modalBody" class="modal-body"></div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
